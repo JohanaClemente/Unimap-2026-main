@@ -1,0 +1,8 @@
+{
+"type": "FeatureCollection",
+"name": "Aula_04",
+"crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" } },
+"features": [
+{ "type": "Feature", "properties": { "id": 1, "Nombre": "Aula_04" }, "geometry": { "type": "MultiPolygon", "coordinates": [ [ [ [ -107.398366135426585, 24.788810789022868 ], [ -107.398293045119431, 24.788800137671576 ], [ -107.398311776806182, 24.788688482126989 ], [ -107.398390376432971, 24.788699500766256 ], [ -107.398366135426585, 24.788810789022868 ] ] ] ] } }
+]
+}

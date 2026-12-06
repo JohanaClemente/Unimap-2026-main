@@ -1,0 +1,52 @@
+{
+    "type": "FeatureCollection",
+    "name": "Aula_BD",
+    "crs": {
+        "type": "name",
+        "properties": {
+            "name": "urn:ogc:def:crs:OGC:1.3:CRS84"
+        }
+    },
+    "features": [
+        {
+            "type": "Feature",
+            "properties": {
+                "id": 1,
+                "nombre": "Aula de Base de Datos",
+                "qgisId": "CCBD",
+                "categoria": "aulas",
+                "pertenece": "CC",
+                "pertenecePiso": 1
+            },
+            "geometry": {
+                "type": "MultiPolygon",
+                "coordinates": [
+                    [
+                        [
+                            [
+                                -107.398771492972898,
+                                24.789034118152671
+                            ],
+                            [
+                                -107.398716927604866,
+                                24.789023557113694
+                            ],
+                            [
+                                -107.398731713059433,
+                                24.788952094083289
+                            ],
+                            [
+                                -107.398784518254303,
+                                24.788961951053
+                            ],
+                            [
+                                -107.398771492972898,
+                                24.789034118152671
+                            ]
+                        ]
+                    ]
+                ]
+            }
+        }
+    ]
+}

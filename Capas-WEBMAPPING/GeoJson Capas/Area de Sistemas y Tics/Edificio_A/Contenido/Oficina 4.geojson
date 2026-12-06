@@ -1,0 +1,8 @@
+{
+"type": "FeatureCollection",
+"name": "Oficina 4",
+"crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" } },
+"features": [
+{ "type": "Feature", "properties": { "id": 4, "Nombre": "Oficina_04" }, "geometry": { "type": "MultiPolygon", "coordinates": [ [ [ [ -107.397803045698822, 24.788949101788912 ], [ -107.397808150201001, 24.788927803693642 ], [ -107.397839129248666, 24.788932204126549 ], [ -107.397836488988915, 24.788954558325717 ], [ -107.397803045698822, 24.788949101788912 ] ] ] ] } }
+]
+}

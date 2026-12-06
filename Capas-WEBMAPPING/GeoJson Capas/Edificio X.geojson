@@ -1,0 +1,56 @@
+{
+    "type": "FeatureCollection",
+    "name": "Edificio X",
+    "crs": {
+        "type": "name",
+        "properties": {
+            "name": "urn:ogc:def:crs:OGC:1.3:CRS84"
+        }
+    },
+    "features": [
+        {
+            "type": "Feature",
+            "properties": {
+                "id": 1,
+                "nombre": "Edificio X",
+                "qgisId": "EX",
+                "categoria":"edificios",
+                "pertenece":"",
+                "pertenecePiso":""
+            },
+            "geometry": {
+                "type": "MultiPolygon",
+                "coordinates": [
+                    [
+                        [
+                            [
+                                -107.396521806501966,
+                                24.786471257167648
+                            ],
+                            [
+                                -107.39652141988158,
+                                24.786471263360536
+                            ],
+                            [
+                                -107.396477956029813,
+                                24.7866848559683
+                            ],
+                            [
+                                -107.396127216109875,
+                                24.786626216344004
+                            ],
+                            [
+                                -107.396169527482513,
+                                24.786412995322276
+                            ],
+                            [
+                                -107.396521806501966,
+                                24.786471257167648
+                            ]
+                        ]
+                    ]
+                ]
+            }
+        }
+    ]
+}

@@ -1,0 +1,56 @@
+{
+    "type": "FeatureCollection",
+    "name": "Edifcio Modelo Coppel",
+    "crs": {
+        "type": "name",
+        "properties": {
+            "name": "urn:ogc:def:crs:OGC:1.3:CRS84"
+        }
+    },
+    "features": [
+        {
+            "type": "Feature",
+            "properties": {
+                "id": 1,
+                "nombre": "Edifico Modelo Coppel",
+                "qgisId": "EMC",
+                "categoria":"edificios",
+                "pertenece":"",
+                "pertenecePiso":""
+            },
+            "geometry": {
+                "type": "MultiPolygon",
+                "coordinates": [
+                    [
+                        [
+                            [
+                                -107.396037908432987,
+                                24.786990499591305
+                            ],
+                            [
+                                -107.396037368542963,
+                                24.786991010066938
+                            ],
+                            [
+                                -107.396015223288472,
+                                24.787097250700914
+                            ],
+                            [
+                                -107.395896071573659,
+                                24.787075572880713
+                            ],
+                            [
+                                -107.395914360577848,
+                                24.786968892183786
+                            ],
+                            [
+                                -107.396037908432987,
+                                24.786990499591305
+                            ]
+                        ]
+                    ]
+                ]
+            }
+        }
+    ]
+}

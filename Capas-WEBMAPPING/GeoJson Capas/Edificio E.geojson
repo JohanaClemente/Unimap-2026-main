@@ -1,0 +1,56 @@
+{
+    "type": "FeatureCollection",
+    "name": "Edificio E",
+    "crs": {
+        "type": "name",
+        "properties": {
+            "name": "urn:ogc:def:crs:OGC:1.3:CRS84"
+        }
+    },
+    "features": [
+        {
+            "type": "Feature",
+            "properties": {
+                "id": 1,
+                "nombre": "Edifcio E",
+                "qgisId": "EE",
+                "categoria":"edificios",
+                "pertenece":"",
+                "pertenecePiso":""
+            },
+            "geometry": {
+                "type": "MultiPolygon",
+                "coordinates": [
+                    [
+                        [
+                            [
+                                -107.3984660808283,
+                                24.787958573343555
+                            ],
+                            [
+                                -107.39844005038043,
+                                24.788073522415875
+                            ],
+                            [
+                                -107.398010648911992,
+                                24.787999093186546
+                            ],
+                            [
+                                -107.398033612657343,
+                                24.787887044220565
+                            ],
+                            [
+                                -107.398464075786805,
+                                24.787960216865411
+                            ],
+                            [
+                                -107.3984660808283,
+                                24.787958573343555
+                            ]
+                        ]
+                    ]
+                ]
+            }
+        }
+    ]
+}

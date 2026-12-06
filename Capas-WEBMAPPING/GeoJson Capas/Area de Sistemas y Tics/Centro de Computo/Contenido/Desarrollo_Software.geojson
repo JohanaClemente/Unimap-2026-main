@@ -1,0 +1,8 @@
+{
+"type": "FeatureCollection",
+"name": "Desarrollo_Software",
+"crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" } },
+"features": [
+{ "type": "Feature", "properties": { "id": 2, "Nombre": "CCDS" }, "geometry": { "type": "MultiPolygon", "coordinates": [ [ [ [ -107.398618797951059, 24.789011719949187 ], [ -107.398496993968195, 24.788986373455643 ], [ -107.398512131457395, 24.788910686009643 ], [ -107.398635695613422, 24.788935328433922 ], [ -107.398617389812529, 24.789010663845289 ], [ -107.398618797951059, 24.789011719949187 ] ] ] ] } }
+]
+}

@@ -1,0 +1,48 @@
+{
+    "type": "FeatureCollection",
+    "name": "Salon Conferencias",
+    "crs": {
+        "type": "name",
+        "properties": {
+            "name": "urn:ogc:def:crs:OGC:1.3:CRS84"
+        }
+    },
+    "features": [
+        {
+            "type": "Feature",
+            "properties": {
+                "id": 1,
+                "Nombre": "Salon_Conferencias"
+            },
+            "geometry": {
+                "type": "MultiPolygon",
+                "coordinates": [
+                    [
+                        [
+                            [
+                                -107.397877275131023,
+                                24.788893612461365
+                            ],
+                            [
+                                -107.397873694073269,
+                                24.788921893635489
+                            ],
+                            [
+                                -107.397841005443425,
+                                24.788916659781837
+                            ],
+                            [
+                                -107.397845229255154,
+                                24.788887827675751
+                            ],
+                            [
+                                -107.397877275131023,
+                                24.788893612461365
+                            ]
+                        ]
+                    ]
+                ]
+            }
+        }
+    ]
+}

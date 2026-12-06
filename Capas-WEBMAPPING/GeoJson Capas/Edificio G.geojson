@@ -1,0 +1,56 @@
+{
+    "type": "FeatureCollection",
+    "name": "Edificio G",
+    "crs": {
+        "type": "name",
+        "properties": {
+            "name": "urn:ogc:def:crs:OGC:1.3:CRS84"
+        }
+    },
+    "features": [
+        {
+            "type": "Feature",
+            "properties": {
+                "id": 1,
+                "nombre": "Edificio G",
+                "qgisId": "EG",
+                "categoria":"edificios",
+                "pertenece":"",
+                "pertenecePiso":""
+            },
+            "geometry": {
+                "type": "MultiPolygon",
+                "coordinates": [
+                    [
+                        [
+                            [
+                                -107.397745259357123,
+                                24.78721116848487
+                            ],
+                            [
+                                -107.397701588810065,
+                                24.787425561918184
+                            ],
+                            [
+                                -107.397352249660045,
+                                24.787362738532675
+                            ],
+                            [
+                                -107.397395968455626,
+                                24.787150823436463
+                            ],
+                            [
+                                -107.397743068541601,
+                                24.787210211978664
+                            ],
+                            [
+                                -107.397745259357123,
+                                24.78721116848487
+                            ]
+                        ]
+                    ]
+                ]
+            }
+        }
+    ]
+}

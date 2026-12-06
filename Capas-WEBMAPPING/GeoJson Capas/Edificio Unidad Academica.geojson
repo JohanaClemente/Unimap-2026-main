@@ -1,0 +1,56 @@
+{
+    "type": "FeatureCollection",
+    "name": "Edificio Unidad Academica",
+    "crs": {
+        "type": "name",
+        "properties": {
+            "name": "urn:ogc:def:crs:OGC:1.3:CRS84"
+        }
+    },
+    "features": [
+        {
+            "type": "Feature",
+            "properties": {
+                "id": 1,
+                "nombre": "Unidad Academica",
+                "qgisId": "EUA",
+                "categoria":"edificios",
+                "pertenece":"",
+                "pertenecePiso":""
+            },
+            "geometry": {
+                "type": "MultiPolygon",
+                "coordinates": [
+                    [
+                        [
+                            [
+                                -107.398007266330382,
+                                24.786044111928902
+                            ],
+                            [
+                                -107.397966768284377,
+                                24.786253992289556
+                            ],
+                            [
+                                -107.397545565002773,
+                                24.786181908964917
+                            ],
+                            [
+                                -107.397583749217631,
+                                24.785978759173865
+                            ],
+                            [
+                                -107.398006470994957,
+                                24.786045116293739
+                            ],
+                            [
+                                -107.398007266330382,
+                                24.786044111928902
+                            ]
+                        ]
+                    ]
+                ]
+            }
+        }
+    ]
+}

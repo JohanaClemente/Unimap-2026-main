@@ -1,0 +1,47 @@
+{
+    "type": "FeatureCollection",
+    "name": "Laboratorio_Quimica",
+    "crs": {
+        "type": "name",
+        "properties": {
+            "name": "urn:ogc:def:crs:OGC:1.3:CRS84"
+        }
+    },
+    "features": [
+        {
+            "type": "Feature",
+            "properties": {
+                "id": 1
+            },
+            "geometry": {
+                "type": "MultiPolygon",
+                "coordinates": [
+                    [
+                        [
+                            [
+                                -107.39820686424474,
+                                24.788142078570402
+                            ],
+                            [
+                                -107.39795269266455,
+                                24.788099647856143
+                            ],
+                            [
+                                -107.3979296443602,
+                                24.7882089214462
+                            ],
+                            [
+                                -107.39818573663257,
+                                24.78825193336496
+                            ],
+                            [
+                                -107.39820686424474,
+                                24.788142078570402
+                            ]
+                        ]
+                    ]
+                ]
+            }
+        }
+    ]
+}

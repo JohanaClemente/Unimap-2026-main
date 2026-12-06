@@ -1,0 +1,8 @@
+{
+"type": "FeatureCollection",
+"name": "Computadoras",
+"crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" } },
+"features": [
+{ "type": "Feature", "properties": { "id": 1, "Nombre": "Computadoas" }, "geometry": { "type": "MultiPolygon", "coordinates": [ [ [ [ -107.398635695613407, 24.788933216226127 ], [ -107.398652945310403, 24.788852952329908 ], [ -107.398781085916653, 24.788876186615656 ], [ -107.398796223405853, 24.788899068866769 ], [ -107.398782846089816, 24.788961731031364 ], [ -107.398635695613407, 24.788933216226127 ] ] ] ] } }
+]
+}
