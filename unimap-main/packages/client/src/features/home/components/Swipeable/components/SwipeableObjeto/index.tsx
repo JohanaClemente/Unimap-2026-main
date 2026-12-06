@@ -1,11 +1,13 @@
 import { FC, useState } from 'react';
 
-import { Stack, Typography } from '@mui/material';
+import { Button, CircularProgress, Stack, Typography } from '@mui/material';
+import { DirectionsWalk } from '@mui/icons-material';
 
 import ImagenesObjeto from '../../../../../../components/ui/ImagenesObjeto';
 import SwipeableDrawer from '../../../../../../components/ui/SwipeableDrawer';
 
 import useStore from '../../../../../../store';
+import useRuta from '../../../../../../hooks/useRuta';
 
 const SwipeableObjeto: FC = () => {
   const { objetoSeleccionado } = useStore(({ objetoSeleccionado }) => ({
@@ -13,6 +15,13 @@ const SwipeableObjeto: FC = () => {
   }));
 
   const [open, setOpen] = useState(false);
+  const { trazarRuta, cargando } = useRuta();
+
+  const handleComoLlegar = () => {
+    if (!objetoSeleccionado) return;
+    setOpen(false);
+    trazarRuta(objetoSeleccionado._id);
+  };
 
   const toggleDrawer = () => {
     setOpen(!open);
@@ -26,9 +35,21 @@ const SwipeableObjeto: FC = () => {
       renderSlide={
         <Stack spacing={2} p={2}>
           <ImagenesObjeto />
-          <Typography variant="h4" fontWeight={600}>
-            {objetoSeleccionado?.nombre}
-          </Typography>
+          <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1}>
+            <Typography variant="h4" fontWeight={600}>
+              {objetoSeleccionado?.nombre}
+            </Typography>
+            <Button
+              variant="contained"
+              disableElevation
+              onClick={handleComoLlegar}
+              disabled={cargando}
+              startIcon={cargando ? <CircularProgress size={16} color="inherit" /> : <DirectionsWalk />}
+              sx={{ flexShrink: 0, borderRadius: 5, textTransform: 'none' }}
+            >
+              Cómo llegar
+            </Button>
+          </Stack>
           <Typography variant="body1" fontWeight={300}>
           {objetoSeleccionado?.descripcion}
         </Typography>

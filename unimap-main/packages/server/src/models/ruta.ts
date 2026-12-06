@@ -51,7 +51,7 @@ const lineStringSchema = new Schema<TLineString>(
 const rutaSchema = new Schema<TRuta>(
   {
     campus: {
-      type: Types.ObjectId,
+      type: Schema.Types.ObjectId as any,
       ref: 'Campus',
       required: true,
     },

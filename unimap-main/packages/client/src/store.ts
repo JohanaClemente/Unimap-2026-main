@@ -2,7 +2,7 @@ import { create } from 'zustand';
 
 import { Map } from 'leaflet';
 
-import { Objeto, Usuario } from './utils/types';
+import { Objeto, RutaTrazada, Usuario } from './utils/types';
 import { SwipeableTypes } from './constants/swipeable-types';
 import { ItemBusqueda } from './features/home/components/SearchField';
 import { ZOOM_OBJETO } from './constants/map';
@@ -10,7 +10,7 @@ import { LOCAL_STORAGE } from './constants/general';
 
 type AlertProps = {
   message: string;
-  type?: 'success' | 'error' | 'warning';
+  type?: 'success' | 'error' | 'warning' | 'info';
 };
 
 type GlobalState = {
@@ -44,6 +44,8 @@ type GlobalState = {
   isTourVisible: boolean;
   setTourVisible: (visible: boolean) => void;
   setObjetosPorId: (objetos: Objeto[]) => void;
+  ruta: RutaTrazada | null;
+  setRuta: (ruta: RutaTrazada | null) => void;
 };
 
 const useStore = create<GlobalState>((set, get) => ({
@@ -86,6 +88,10 @@ const useStore = create<GlobalState>((set, get) => ({
     set({ objetosPorId });
   },
   
+  /** Rutas */
+  ruta: null,
+  setRuta: (ruta) => set({ ruta }),
+
   /** Swipeables */
   swipeableVisible: SwipeableTypes.None,
   abrirSwipeable: (tipo, itemBusqueda) => {

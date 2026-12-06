@@ -62,3 +62,23 @@ export type Objeto = {
   urlImagenes: string[];
   style?: PathOptions;
 };
+
+/** [longitud, latitud] */
+export type Coordenada = [number, number];
+
+export type RutaTrazada = {
+  type: 'Feature';
+  geometry: {
+    type: 'LineString';
+    coordinates: Coordenada[];
+  };
+  properties: {
+    destinoId: string;
+    nombreDestino: string;
+    /** metros */
+    distancia: number;
+    /** segundos */
+    duracion: number;
+    origenSimulado: boolean;
+  };
+};

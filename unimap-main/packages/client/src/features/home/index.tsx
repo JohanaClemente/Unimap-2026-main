@@ -17,6 +17,7 @@ import useObjetos from '../../hooks/useObjetos';
 import useSwipableController from '../../hooks/useSwipableController';
 import useMapController from '../../hooks/useMapController';
 import useSession from '../../hooks/useSession';
+import useRuta from '../../hooks/useRuta';
 import { Categoria, Geometria, Objeto } from '../../utils/types';
 import {
   crearFeaturesDesdeGeometria,
@@ -27,6 +28,9 @@ import {
 import { SwipeableTypes } from '../../constants/swipeable-types';
 import { ZOOM_CAMPUS } from '../../constants/map';
 import UserMarker from './components/UserMarker';
+import InfoRuta from './components/InfoRuta';
+import RutaLayer from '../../components/map/RutaLayer';
+import CaminosLayer from '../../components/map/CaminosLayer';
 
 function Home() {
   const { user } = useSession();
@@ -87,6 +91,8 @@ function Home() {
 
   const { centrarMapaAObjeto, cambiarZoom } = useMapController();
 
+  const { trazarRuta, limpiarRuta } = useRuta();
+
   const centro = useMemo(() => {
     if (!campus) return { lat: 0, lng: 0 };
     return obtenerCentroide(campus.geometria);
@@ -95,8 +101,9 @@ function Home() {
   const cerrarObjeto = useCallback(() => {
     setObjetoSeleccionado(null);
     cerrarSwipeable();
+    limpiarRuta();
     cambiarZoom(ZOOM_CAMPUS);
-  }, [setObjetoSeleccionado, cerrarSwipeable, cambiarZoom]);
+  }, [setObjetoSeleccionado, cerrarSwipeable, limpiarRuta, cambiarZoom]);
 
   const featureCampus = useMemo(
     () =>
@@ -126,14 +133,20 @@ function Home() {
     (objeto: Objeto, geometria: Geometria) => {
       setObjetoSeleccionado({ ...objeto, geometria });
       abrirSwipeableObjeto();
-      centrarMapaAObjeto(objeto);
       setBusqueda('');
+      // Señala la ruta desde la ubicación actual hasta el lugar seleccionado.
+      // El mapa se mueve una sola vez para encuadrar la ruta; si no se pudo
+      // trazar, se centra en el lugar.
+      trazarRuta(objeto._id).then((trazada) => {
+        if (!trazada) centrarMapaAObjeto(objeto);
+      });
     },
     [
       setObjetoSeleccionado,
       abrirSwipeableObjeto,
       centrarMapaAObjeto,
       setBusqueda,
+      trazarRuta,
     ]
   );
 
@@ -243,6 +256,8 @@ function Home() {
             }}
           >
             <UserMarker />
+            <CaminosLayer />
+            <RutaLayer />
           </Mapa>
         )}
         <Container>
@@ -263,6 +278,7 @@ function Home() {
               onChange={handleCategoriaClick}
             />
             <ControlesObjeto onClose={cerrarObjeto} />
+            <InfoRuta />
           </Stack>
         </Container>
       </Box>

@@ -1,12 +1,36 @@
 import { CSSProperties, ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
 
-import { DivIcon, StyleFunction } from 'leaflet';
+import { DivIcon, Renderer, StyleFunction } from 'leaflet';
 import { MapContainer, Marker, ZoomControl, GeoJSON } from 'react-leaflet';
 import { Geometria, Objeto } from '../../../utils/types';
 
 import MapController from '../MapController';
 import MarkerObjeto from '../MarkerObjeto';
+
+/**
+ * Por defecto Leaflet solo dibuja los vectores (edificios, caminos, ruta) del
+ * área visible + 10%, y lo demás aparece de golpe al terminar cada movimiento.
+ * El campus es pequeño, así que se dibuja un área mucho mayor a la visible para
+ * que no haya "cargado" al desplazarse o hacer zoom. Aplica a todos los panes.
+ */
+(Renderer.prototype.options as { padding: number }).padding = 2;
+
+/** Cache de íconos: recrearlos en cada render hace parpadear los marcadores */
+const cacheIconos = new Map<string, DivIcon>();
+
+function obtenerIcono(objeto: Objeto) {
+  const clave = `${objeto._id}|${objeto.nombreCorto ?? objeto.nombre}`;
+  let icono = cacheIconos.get(clave);
+  if (!icono) {
+    icono = new DivIcon({
+      html: renderToString(<MarkerObjeto objeto={objeto} />),
+      iconSize: [50, 50],
+    });
+    cacheIconos.set(clave, icono);
+  }
+  return icono;
+}
 
 type MapProps = {
   style: CSSProperties;
@@ -65,12 +89,7 @@ function Mapa({
                 ? onClick(objeto, objeto.geometria)
                 : null,
           }}
-          icon={
-            new DivIcon({
-              html: renderToString(<MarkerObjeto objeto={objeto} />),
-              iconSize: [50, 50],
-            })
-          }
+          icon={obtenerIcono(objeto)}
         />
       ))}
       {children}

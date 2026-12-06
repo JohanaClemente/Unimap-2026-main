@@ -78,7 +78,13 @@ async function obtenerTramos(campusId: string) {
 export const obtenerPorCampus = publicProc
   .input(z.object({ campusId: z.string() }))
   .query(async ({ input: { campusId } }) => {
-    const rutas = await Ruta.find({ campus: campusId, activo: true }).lean();
+    let rutas = await Ruta.find({ campus: campusId, activo: true }).lean();
+
+    // Mientras no existan caminos reales, se generan caminos falsos en desarrollo
+    if (!rutas.length && process.env.NODE_ENV !== 'production') {
+      await generarCaminosPrueba(campusId);
+      rutas = await Ruta.find({ campus: campusId, activo: true }).lean();
+    }
 
     return {
       type: 'FeatureCollection' as const,

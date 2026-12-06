@@ -43,15 +43,16 @@ const useObjetos = (campus?: string) => {
     // Inicialmente, los objetos en la capa son los objetos raíz del campus
     let objetosEnCapa = [...objetosRaiz];
 
-    // Si existe un objeto seleccionado
+    // Si existe un objeto seleccionado, se agregan sus aulas del piso
+    // seleccionado (y el propio objeto si es un aula) sin ocultar los demás lugares
     if (objetoSeleccionado) {
-      objetosEnCapa = objetos.filter(
+      const interiores = objetos.filter(
         ({ pertenece, pertenecePiso, _id }) =>
           (pertenece === objetoSeleccionado._id &&
             pertenecePiso === pisoSeleccionado) ||
-          _id === objetoSeleccionado._id ||
-          _id === objetoSeleccionado.pertenece
+          (_id === objetoSeleccionado._id && !!pertenece)
       );
+      objetosEnCapa = [...objetosEnCapa, ...interiores];
     }
 
     // Si existe una categoría seleccionada

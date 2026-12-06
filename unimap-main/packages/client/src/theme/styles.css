@@ -97,3 +97,14 @@ body {
     transform: perspective(400px);
   }
 }
+
+/* Ruta trazada */
+@keyframes ruta-avance {
+  to {
+    stroke-dashoffset: -44;
+  }
+}
+
+.ruta-animada {
+  animation: ruta-avance 1s linear infinite;
+}
