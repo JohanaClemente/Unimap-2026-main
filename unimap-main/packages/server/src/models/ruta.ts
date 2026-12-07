@@ -13,13 +13,17 @@ export const lineStringValidator = z.object({
 
 /**
  * Una Ruta es un tramo de la red de caminos del campus.
- * Los tramos se conectan entre sí por sus extremos (primer y último punto
- * de la LineString) formando un grafo sobre el que se calculan los trazados.
+ * Los tramos se conectan entre sí por sus vértices compartidos (cruces y
+ * extremos) formando un grafo sobre el que se calculan los trazados.
  */
 export const rutaValidator = z.object({
   _id: z.string().optional(),
   campus: z.string(),
   nombre: z.string().optional(),
+  /** Identificador del camino en QGIS (opcional) */
+  qgisId: z.string().optional(),
+  /** Lugares (objetos raíz) que conecta este camino */
+  objetos: z.array(z.string()).default([]),
   geometria: lineStringValidator,
   distancia: z.number().optional(),
   accesible: z.boolean().default(true),
@@ -56,6 +60,13 @@ const rutaSchema = new Schema<TRuta>(
       required: true,
     },
     nombre: String,
+    qgisId: String,
+    objetos: [
+      {
+        type: Schema.Types.ObjectId as any,
+        ref: 'Objeto',
+      },
+    ],
     geometria: {
       type: lineStringSchema,
       required: true,
@@ -103,5 +114,6 @@ const rutaSchema = new Schema<TRuta>(
 
 rutaSchema.index({ geometria: '2dsphere' });
 rutaSchema.index({ campus: 1, activo: 1 });
+rutaSchema.index({ objetos: 1 });
 
 export const Ruta = model<TRuta>('Ruta', rutaSchema);

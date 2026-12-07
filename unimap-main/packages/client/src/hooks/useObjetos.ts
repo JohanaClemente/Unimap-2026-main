@@ -6,10 +6,9 @@ import { obtenerCentroide } from '../utils/functions';
 import { Objeto } from '../utils/types';
 
 const useObjetos = (campus?: string) => {
-  const { objetoSeleccionado, pisoSeleccionado, setObjetosPorId } = useStore(
-    ({ objetoSeleccionado, pisoSeleccionado, setObjetosPorId }) => ({
+  const { objetoSeleccionado, setObjetosPorId } = useStore(
+    ({ objetoSeleccionado, setObjetosPorId }) => ({
       objetoSeleccionado,
-      pisoSeleccionado,
       setObjetosPorId,
     })
   );
@@ -43,17 +42,8 @@ const useObjetos = (campus?: string) => {
     // Inicialmente, los objetos en la capa son los objetos raíz del campus
     let objetosEnCapa = [...objetosRaiz];
 
-    // Si existe un objeto seleccionado, se agregan sus aulas del piso
-    // seleccionado (y el propio objeto si es un aula) sin ocultar los demás lugares
-    if (objetoSeleccionado) {
-      const interiores = objetos.filter(
-        ({ pertenece, pertenecePiso, _id }) =>
-          (pertenece === objetoSeleccionado._id &&
-            pertenecePiso === pisoSeleccionado) ||
-          (_id === objetoSeleccionado._id && !!pertenece)
-      );
-      objetosEnCapa = [...objetosEnCapa, ...interiores];
-    }
+    // Los espacios interiores (aulas, oficinas...) ya no se dibujan en el mapa:
+    // se muestran en el croquis de la hoja de detalle del lugar.
 
     // Si existe una categoría seleccionada
     if (categoria) {
@@ -64,7 +54,7 @@ const useObjetos = (campus?: string) => {
     }
 
     return objetosEnCapa;
-  }, [objetos, objetosRaiz, categoria, objetoSeleccionado, pisoSeleccionado]);
+  }, [objetosRaiz, categoria, objetoSeleccionado]);
   
   const objetosPorId = useMemo(
     () => new Map(objetos.map((objeto) => [objeto._id, objeto])),

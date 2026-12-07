@@ -1,30 +1,25 @@
-import { FC } from 'react';
-
 import { Objeto } from '../../../utils/types';
-import { Stack, Typography } from '@mui/material';
+import { obtenerEstiloCategoria } from '../../../constants/diseno';
 
-type MarkerObjetoProps = {
-  objeto?: Objeto;
-};
+const escaparHtml = (texto: string) =>
+  texto.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-const MarkerObjeto: FC<MarkerObjetoProps> = ({ objeto }) => {
-  const { nombreCorto, nombre } = objeto || {};
+/** Limpia nombres que vienen de QGIS (p. ej. "Edificio_C" -> "Edificio C") */
+export const formatearNombre = (nombre = '') => nombre.replace(/_/g, ' ').trim();
 
-  return (
-    <Stack justifyContent="center" alignItems="center">
-      <Typography
-        style={{
-          textAlign: 'center',
-          fontWeight: 500,
-          margin: 0,
-          fontSize: 16,
-          color: 'white',
-        }}
-      >
-        {nombreCorto || nombre}
-      </Typography>
-    </Stack>
-  );
-};
+/**
+ * HTML de la etiqueta de un lugar en el mapa: una píldora blanca con el nombre
+ * y, para categorías destacadas, un punto del color de la categoría.
+ * Se genera como texto plano (sin React) porque Leaflet lo inserta como DivIcon.
+ */
+export function crearHtmlEtiqueta(objeto: Objeto, seleccionado: boolean) {
+  const { nombreCorto, nombre, categoria } = objeto;
+  const estilo = obtenerEstiloCategoria(categoria?._id);
+  const texto = escaparHtml(formatearNombre(nombreCorto || nombre));
+  const punto =
+    seleccionado || estilo.punto
+      ? `<i class="etiqueta-lugar__punto" style="background:${estilo.acento}"></i>`
+      : '';
 
-export default MarkerObjeto;
+  return `<div class="etiqueta-lugar__pill">${punto}<span>${texto}</span></div>`;
+}

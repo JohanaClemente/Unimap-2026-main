@@ -1,12 +1,12 @@
 import { CSSProperties, ReactNode } from 'react';
-import { renderToString } from 'react-dom/server';
 
 import { DivIcon, Renderer, StyleFunction } from 'leaflet';
-import { MapContainer, Marker, ZoomControl, GeoJSON } from 'react-leaflet';
+import { MapContainer, Marker, GeoJSON, TileLayer } from 'react-leaflet';
 import { Geometria, Objeto } from '../../../utils/types';
 
 import MapController from '../MapController';
-import MarkerObjeto from '../MarkerObjeto';
+import { crearHtmlEtiqueta } from '../MarkerObjeto';
+import useStore from '../../../store';
 
 /**
  * Por defecto Leaflet solo dibuja los vectores (edificios, caminos, ruta) del
@@ -19,13 +19,15 @@ import MarkerObjeto from '../MarkerObjeto';
 /** Cache de íconos: recrearlos en cada render hace parpadear los marcadores */
 const cacheIconos = new Map<string, DivIcon>();
 
-function obtenerIcono(objeto: Objeto) {
-  const clave = `${objeto._id}|${objeto.nombreCorto ?? objeto.nombre}`;
+function obtenerIcono(objeto: Objeto, seleccionado: boolean) {
+  const clave = `${objeto._id}|${objeto.nombreCorto ?? objeto.nombre}|${seleccionado}`;
   let icono = cacheIconos.get(clave);
   if (!icono) {
     icono = new DivIcon({
-      html: renderToString(<MarkerObjeto objeto={objeto} />),
-      iconSize: [50, 50],
+      html: crearHtmlEtiqueta(objeto, seleccionado),
+      className: `etiqueta-lugar${seleccionado ? ' etiqueta-lugar--seleccionada' : ''}`,
+      // La píldora se centra con CSS; el ícono en sí no ocupa espacio
+      iconSize: [0, 0],
     });
     cacheIconos.set(clave, icono);
   }
@@ -54,6 +56,7 @@ function Mapa({
   children,
 }: MapProps) {
   const boundsOffset = 0.004;
+  const seleccionadoId = useStore(({ objetoSeleccionado }) => objetoSeleccionado?._id);
 
   return (
     <MapContainer
@@ -70,7 +73,15 @@ function Mapa({
       maxBoundsViscosity={1.0}
     >
       <MapController />
-      <ZoomControl position="bottomright" />
+      {/* Mapa base de OpenStreetMap; dentro del campus lo cubre el polígono del campus */}
+      <TileLayer
+        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        className="tiles-osm"
+        maxNativeZoom={19}
+        maxZoom={22}
+        keepBuffer={6}
+      />
       {geojson && (
         <GeoJSON
           key={JSON.stringify(geojson)}
@@ -89,7 +100,8 @@ function Mapa({
                 ? onClick(objeto, objeto.geometria)
                 : null,
           }}
-          icon={obtenerIcono(objeto)}
+          icon={obtenerIcono(objeto, objeto._id === seleccionadoId)}
+          zIndexOffset={objeto._id === seleccionadoId ? 1000 : 0}
         />
       ))}
       {children}

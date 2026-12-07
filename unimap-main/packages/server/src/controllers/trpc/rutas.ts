@@ -13,6 +13,7 @@ import {
   generarRedDePrueba,
   longitudLinea,
   nodoMasCercano,
+  objetosConectados,
 } from '../../utilities/rutas';
 
 /** Si el usuario está más lejos que esto de la red, se simula el origen */
@@ -28,31 +29,210 @@ const latLngValidator = z.object({
  * a partir de los edificios (objetos sin `pertenece`).
  */
 export async function generarCaminosPrueba(campusId: string) {
-  const edificios = await Objeto.find(
-    { campus: campusId, activo: true, pertenece: { $in: [null] } },
-    'geometria'
-  ).lean();
+  const edificios = (
+    await Objeto.find(
+      { campus: campusId, activo: true, pertenece: { $in: [null] } },
+      'geometria'
+    ).lean()
+  ).filter(({ geometria }) => geometria?.coordinates?.length);
 
-  const puntos = edificios
-    .filter(({ geometria }) => geometria?.coordinates?.length)
-    .map(({ geometria }) => centroGeometria(geometria));
+  const puntos = edificios.map(({ geometria }) => centroGeometria(geometria));
 
   const lineas = generarRedDePrueba(puntos);
 
   await Ruta.deleteMany({ campus: campusId, prueba: true });
 
   const rutas = await Ruta.insertMany(
-    lineas.map((geometria, i) => ({
+    lineas.map(({ geometria, extremos }, i) => ({
       campus: campusId,
       nombre: `Camino de prueba ${i + 1}`,
       geometria,
       distancia: longitudLinea(geometria.coordinates as Coordenada[]),
+      // Cada camino de prueba une el centro de dos edificios
+      objetos: extremos.map((indice) => edificios[indice]._id),
       prueba: true,
     }))
   );
 
   return rutas.length;
 }
+
+/* -------------------------------------------------------------------------- */
+/*                               Importación                                  */
+/* -------------------------------------------------------------------------- */
+
+const coordenadaImportarValidator = z
+  .array(z.number())
+  .min(2)
+  .transform(([lng, lat]) => [lng, lat] as Coordenada);
+
+const featureCaminoValidator = z.object({
+  type: z.literal('Feature'),
+  geometry: z.discriminatedUnion('type', [
+    z.object({
+      type: z.literal('LineString'),
+      coordinates: z.array(coordenadaImportarValidator).min(2),
+    }),
+    z.object({
+      type: z.literal('MultiLineString'),
+      coordinates: z.array(z.array(coordenadaImportarValidator).min(2)).min(1),
+    }),
+  ]),
+  properties: z
+    .object({
+      nombre: z.string().nullish(),
+      qgisId: z.coerce.string().nullish(),
+      accesible: z.union([z.boolean(), z.number(), z.string()]).nullish(),
+      bidireccional: z.union([z.boolean(), z.number(), z.string()]).nullish(),
+      /** qgisIds de los lugares que conecta, separados por coma (opcional) */
+      objetos: z.union([z.string(), z.array(z.string())]).nullish(),
+    })
+    .passthrough()
+    .nullish(),
+});
+
+export const geoJsonCaminosValidator = z.object({
+  type: z.literal('FeatureCollection'),
+  features: z.array(featureCaminoValidator).min(1),
+});
+
+/** Acepta true/false, 1/0, "si"/"no", "true"/"false" (por defecto `porDefecto`) */
+const aBooleano = (valor: unknown, porDefecto = true) => {
+  if (valor === null || valor === undefined || valor === '') return porDefecto;
+  if (typeof valor === 'boolean') return valor;
+  if (typeof valor === 'number') return valor !== 0;
+  return !['0', 'no', 'false', 'f', 'n'].includes(String(valor).trim().toLowerCase());
+};
+
+const listaQgisIds = (valor: string | string[] | null | undefined) =>
+  (Array.isArray(valor) ? valor : (valor ?? '').split(','))
+    .map((v) => v.trim())
+    .filter(Boolean);
+
+/**
+ * Importa caminos desde uno o varios GeoJSON (LineString o MultiLineString).
+ * Cada camino se vincula automáticamente a los lugares que toca y, si se
+ * indica la propiedad `objetos`, también a esos qgisIds.
+ */
+export const importar = privateProc
+  .input(
+    z.object({
+      campus: z.string(),
+      geoJson: z.array(geoJsonCaminosValidator).min(1),
+      /** Borra los caminos existentes del campus (incluidos los de prueba) */
+      reemplazar: z.boolean().default(true),
+    })
+  )
+  .mutation(async ({ input, ctx }) => {
+    const { campus, geoJson, reemplazar } = input;
+
+    const campusBd = await Campus.findById(campus, '_id').lean();
+    if (!campusBd) {
+      throw new TRPCError({ code: 'NOT_FOUND', message: 'La institución no existe.' });
+    }
+
+    const lugares = await Objeto.find(
+      { campus, activo: true, pertenece: { $in: [null] } },
+      '_id qgisId geometria'
+    ).lean();
+    const lugaresPorQgisId = new Map(lugares.map((l) => [l.qgisId, l]));
+
+    const nuevas: Partial<TRuta>[] = [];
+    let vinculos = 0;
+
+    geoJson.forEach(({ features }, indiceArchivo) => {
+      features.forEach(({ geometry, properties }, indiceFeature) => {
+        const p = properties ?? {};
+        const referencia = p.qgisId || p.nombre || `${indiceArchivo + 1}.${indiceFeature + 1}`;
+
+        // Objetos indicados explícitamente
+        const explicitos = listaQgisIds(p.objetos).map((qgisId) => {
+          const lugar = lugaresPorQgisId.get(qgisId);
+          if (!lugar) {
+            throw new TRPCError({
+              code: 'CONFLICT',
+              message: `El camino ${referencia} hace referencia al objeto ${qgisId}, que no existe en el campus.`,
+            });
+          }
+          return lugar;
+        });
+
+        // Un MultiLineString se guarda como un camino por cada línea
+        const lineas =
+          geometry.type === 'LineString' ? [geometry.coordinates] : geometry.coordinates;
+
+        lineas.forEach((coordenadas, i) => {
+          const conectados = objetosConectados(coordenadas, lugares);
+          const objetos = [
+            ...new Set([...explicitos, ...conectados].map(({ _id }) => String(_id))),
+          ];
+          vinculos += objetos.length;
+
+          nuevas.push({
+            campus,
+            nombre: p.nombre ?? undefined,
+            qgisId: p.qgisId ? (lineas.length > 1 ? `${p.qgisId}-${i + 1}` : p.qgisId) : undefined,
+            geometria: { type: 'LineString', coordinates: coordenadas },
+            distancia: longitudLinea(coordenadas),
+            accesible: aBooleano(p.accesible),
+            bidireccional: aBooleano(p.bidireccional),
+            objetos,
+            prueba: false,
+            usuarioCreacion: ctx.session._id,
+          });
+        });
+      });
+    });
+
+    if (reemplazar) {
+      await Ruta.deleteMany({ campus });
+    }
+    await Ruta.insertMany(nuevas);
+
+    return {
+      total: nuevas.length,
+      vinculados: nuevas.filter(({ objetos }) => objetos?.length).length,
+      vinculos,
+      sinVincular: nuevas.length - nuevas.filter(({ objetos }) => objetos?.length).length,
+    };
+  });
+
+/**
+ * Caminos que conectan con un objeto, como FeatureCollection.
+ * Si el objeto es un espacio interior (aula), se usan los de su edificio.
+ */
+export const obtenerPorObjeto = publicProc
+  .input(z.object({ id: z.string() }))
+  .query(async ({ input: { id } }) => {
+    const objeto = await Objeto.findById(id, '_id pertenece').lean();
+    if (!objeto) {
+      throw new TRPCError({ code: 'NOT_FOUND', message: 'El objeto no existe.' });
+    }
+
+    const lugarId = objeto.pertenece ?? objeto._id;
+    const rutas = await Ruta.find({ objetos: lugarId, activo: true })
+      .populate('objetos', '_id nombre qgisId')
+      .lean();
+
+    return {
+      type: 'FeatureCollection' as const,
+      features: rutas.map(({ _id, geometria, nombre, qgisId, distancia, accesible, prueba, objetos }) => ({
+        type: 'Feature' as const,
+        geometry: geometria,
+        properties: {
+          _id: String(_id),
+          nombre,
+          qgisId,
+          distancia: Math.round(distancia ?? 0),
+          accesible,
+          prueba,
+          objetos: (objetos as unknown as { _id: string; nombre: string; qgisId: string }[]).map(
+            (o) => ({ _id: String(o._id), nombre: o.nombre, qgisId: o.qgisId })
+          ),
+        },
+      })),
+    };
+  });
 
 async function obtenerTramos(campusId: string) {
   let tramos = await Ruta.find(

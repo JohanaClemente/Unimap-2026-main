@@ -5,12 +5,14 @@ import { Box, Stack, Tab, Tabs, Typography } from '@mui/material';
 import ImportarObjetos from './components/ImportarObjetos';
 import ImportarServicios from './components/ImportarServicios';
 import ImportarClases from './components/ImportarClases';
+import ImportarCaminos from './components/ImportarCaminos';
 
 const ImportarDatos: FC = () => {
   const [tab, setTab] = useState(0);
 
   const elementoPorTab = [
     <ImportarObjetos />,
+    <ImportarCaminos />,
     <ImportarClases />,
     <ImportarServicios />
   ];
@@ -25,6 +27,7 @@ const ImportarDatos: FC = () => {
           aria-label="basic tabs example"
         >
           <Tab label="Objetos" />
+          <Tab label="Caminos" />
           <Tab label="Clases" />
           <Tab label="Servicios" />
         </Tabs>

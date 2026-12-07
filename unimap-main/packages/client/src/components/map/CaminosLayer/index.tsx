@@ -5,10 +5,11 @@ import { Pane, Polyline } from 'react-leaflet';
 import api from '@api';
 
 import useStore from '../../../store';
+import { DISENO } from '../../../constants/diseno';
 
 /**
  * Dibuja la red de caminos peatonales del campus.
- * Se pinta por encima de los polígonos y por debajo de la ruta y los marcadores.
+ * Se pinta por debajo de los edificios (overlayPane = 400) y de la ruta.
  */
 const CaminosLayer: FC = () => {
   const { campusId, hayRuta } = useStore(({ campusId, ruta }) => ({
@@ -35,10 +36,10 @@ const CaminosLayer: FC = () => {
   if (!caminos.length) return null;
 
   // Con una ruta activa la red se atenúa para que la ruta destaque
-  const opacidad = hayRuta ? 0.45 : 1;
+  const opacidad = hayRuta ? 0.85 : 1;
 
   return (
-    <Pane name="caminos" style={{ zIndex: 420, pointerEvents: 'none' }}>
+    <Pane name="caminos" style={{ zIndex: 390, pointerEvents: 'none' }}>
       {/* Borde de los caminos */}
       {caminos.map(({ id, puntos }) => (
         <Polyline
@@ -46,8 +47,8 @@ const CaminosLayer: FC = () => {
           positions={puntos}
           interactive={false}
           pathOptions={{
-            color: '#9e9e9e',
-            weight: 7,
+            color: DISENO.caminoBorde,
+            weight: 11,
             opacity: opacidad,
             lineCap: 'round',
             lineJoin: 'round',
@@ -61,8 +62,8 @@ const CaminosLayer: FC = () => {
           positions={puntos}
           interactive={false}
           pathOptions={{
-            color: '#f5f1e8',
-            weight: 4,
+            color: DISENO.caminoRelleno,
+            weight: 8,
             opacity: opacidad,
             lineCap: 'round',
             lineJoin: 'round',

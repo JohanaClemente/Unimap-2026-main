@@ -82,3 +82,37 @@ export const fileValidator = z
   .any()
   .optional()
   .refine((value) => value instanceof File, Formularios.required);
+
+/* ------------------------------- Caminos -------------------------------- */
+
+const coordenadaCaminoSchema = z.array(z.number()).min(2);
+
+const featureCaminoSchema = z.object({
+  type: z.literal('Feature'),
+  geometry: z.discriminatedUnion('type', [
+    z.object({
+      type: z.literal('LineString'),
+      coordinates: z.array(coordenadaCaminoSchema).min(2),
+    }),
+    z.object({
+      type: z.literal('MultiLineString'),
+      coordinates: z.array(z.array(coordenadaCaminoSchema).min(2)).min(1),
+    }),
+  ]),
+  properties: z
+    .object({
+      nombre: z.string().nullish(),
+      qgisId: z.coerce.string().nullish(),
+      accesible: z.union([z.boolean(), z.number(), z.string()]).nullish(),
+      bidireccional: z.union([z.boolean(), z.number(), z.string()]).nullish(),
+      objetos: z.union([z.string(), z.array(z.string())]).nullish(),
+    })
+    .passthrough()
+    .nullish(),
+});
+
+/** GeoJSON de caminos: FeatureCollection de LineString / MultiLineString */
+export const geoJsonCaminosSchema = z.object({
+  type: z.literal('FeatureCollection'),
+  features: z.array(featureCaminoSchema).min(1),
+});

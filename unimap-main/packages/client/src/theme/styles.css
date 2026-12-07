@@ -101,10 +101,113 @@ body {
 /* Ruta trazada */
 @keyframes ruta-avance {
   to {
-    stroke-dashoffset: -44;
+    stroke-dashoffset: -32;
   }
 }
 
 .ruta-animada {
   animation: ruta-avance 1s linear infinite;
+}
+
+/* ---------- Diseño del mapa ---------- */
+/* Mapa base OSM más suave para que combine con el diseño */
+.tiles-osm {
+  /* Mapa base muy tenue y neutro (gris lavanda) para que destaque el campus */
+  filter: grayscale(1) brightness(1.12) contrast(0.72) sepia(0.08) hue-rotate(190deg);
+  opacity: 0.85;
+}
+
+.leaflet-container {
+  background: #f1f2f7 !important;
+}
+
+/* Costado de los edificios: copia desplazada hacia abajo + sombra suave */
+.pane-edificios-lado {
+  transform: translateY(5px);
+  filter: drop-shadow(0 5px 6px rgba(30, 45, 110, 0.22));
+}
+
+.leaflet-container {
+  background: #eef0f4;
+  font-family: 'Avenir', Helvetica, sans-serif;
+}
+
+/* Etiqueta de lugar: píldora blanca centrada en el punto */
+.etiqueta-lugar {
+  background: transparent;
+  border: none;
+}
+
+.etiqueta-lugar__pill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 160px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #1b1f2a;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+  box-shadow: 0 1px 4px rgba(17, 24, 39, 0.18);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.etiqueta-lugar__pill span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.etiqueta-lugar__punto {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.etiqueta-lugar--seleccionada .etiqueta-lugar__pill {
+  background: #0b2f8f;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(11, 47, 143, 0.35);
+}
+
+.etiqueta-lugar--seleccionada .etiqueta-lugar__punto {
+  background: #ffffff !important;
+}
+
+/* Marcador del usuario: punto azul marino con halo */
+.marcador-usuario {
+  background: transparent;
+  border: none;
+}
+
+.marcador-usuario__halo {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: rgba(79, 134, 247, 0.25);
+}
+
+.marcador-usuario__punto {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 16px;
+  height: 16px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #0b2f8f;
+  border: 3px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(17, 24, 39, 0.3);
 }

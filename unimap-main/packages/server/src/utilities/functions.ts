@@ -37,3 +37,16 @@ export async function parseHtml(ruta: Templates, contexto: object = {}) {
 
   return template(contexto);
 }
+/**
+ * URL pública de un archivo guardado en el servidor (p. ej. "public/uploads/x.jpg").
+ * Usa la variable URL si está configurada; si no, el dominio desde el que llegó
+ * la petición, para que funcione en desarrollo y desde otros dispositivos.
+ */
+export function construirUrlArchivo(
+  req: { protocol: string; get(nombre: string): string | undefined } | undefined,
+  ruta: string
+) {
+  const base =
+    process.env.URL || (req ? `${req.protocol}://${req.get('host')}` : '');
+  return `${base.replace(/\/+$/, '')}/${ruta.replace(/^\/+/, '')}`;
+}

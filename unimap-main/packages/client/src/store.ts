@@ -46,6 +46,12 @@ type GlobalState = {
   setObjetosPorId: (objetos: Objeto[]) => void;
   ruta: RutaTrazada | null;
   setRuta: (ruta: RutaTrazada | null) => void;
+  /** Espacio interior (aula, oficina...) seleccionado dentro del lugar */
+  interiorSeleccionadoId: string | null;
+  setInteriorSeleccionadoId: (id: string | null) => void;
+  /** 'detalle': hoja grande con croquis; 'ruta': hoja compacta para ver la ruta */
+  vistaLugar: 'detalle' | 'ruta';
+  setVistaLugar: (vista: 'detalle' | 'ruta') => void;
 };
 
 const useStore = create<GlobalState>((set, get) => ({
@@ -91,6 +97,10 @@ const useStore = create<GlobalState>((set, get) => ({
   /** Rutas */
   ruta: null,
   setRuta: (ruta) => set({ ruta }),
+  interiorSeleccionadoId: null,
+  setInteriorSeleccionadoId: (id) => set({ interiorSeleccionadoId: id }),
+  vistaLugar: 'detalle',
+  setVistaLugar: (vista) => set({ vistaLugar: vista }),
 
   /** Swipeables */
   swipeableVisible: SwipeableTypes.None,

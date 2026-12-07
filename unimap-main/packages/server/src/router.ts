@@ -27,6 +27,8 @@ import {
   obtenerPorCampus as rutasObtenerPorCampus,
   trazar as rutasTrazar,
   generarPrueba as rutasGenerarPrueba,
+  importar as rutasImportar,
+  obtenerPorObjeto as rutasObtenerPorObjeto,
 } from "./controllers/trpc/rutas";
 
 // Rest Controllers
@@ -56,6 +58,8 @@ function createTRPCRouter() {
       obtenerPorCampus: rutasObtenerPorCampus,
       trazar: rutasTrazar,
       generarPrueba: rutasGenerarPrueba,
+      importar: rutasImportar,
+      obtenerPorObjeto: rutasObtenerPorObjeto,
     }),
   });
 }

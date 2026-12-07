@@ -1,49 +1,37 @@
-import { FC, useCallback } from 'react';
+import { FC } from 'react';
 
-import { Stack } from '@mui/material';
+import { IconButton, Stack } from '@mui/material';
+import { Close } from '@mui/icons-material';
 
-import SeleccionPiso from '../SeleccionPiso';
 import useStore from '../../../../store';
-import CloseButton from '../../../../components/ui/CloseButton';
+import { DISENO } from '../../../../constants/diseno';
 
 export type ControlesObjetoProps = {
   onClose: () => void;
 };
 
+/** Botón para cerrar el lugar seleccionado (los pisos se eligen en el croquis) */
 const ControlesObjeto: FC<ControlesObjetoProps> = ({ onClose }) => {
-  const { objetoSeleccionado, setPisoSeleccionado, pisoSeleccionado } =
-    useStore(
-      ({ objetoSeleccionado, setPisoSeleccionado, pisoSeleccionado }) => ({
-        objetoSeleccionado,
-        setPisoSeleccionado,
-        pisoSeleccionado,
-      })
-    );
-
-  const { pisos = 1 } = objetoSeleccionado || {};
-
-  const handlePisoChange = useCallback(
-    (piso: number) => {
-      setPisoSeleccionado(piso);
-    },
-    [setPisoSeleccionado]
-  );
+  const objetoSeleccionado = useStore(({ objetoSeleccionado }) => objetoSeleccionado);
 
   if (!objetoSeleccionado) return null;
 
   return (
-    <Stack
-      direction="row"
-      justifyContent="space-between"
-      width="100%"
-      alignItems="flex-start"
-    >
-      <SeleccionPiso
-        onChange={handlePisoChange}
-        value={pisoSeleccionado}
-        numeroPisos={pisos}
-      />
-      <CloseButton onClick={onClose} />
+    <Stack direction="row" justifyContent="flex-end" width="100%">
+      <IconButton
+        aria-label="Cerrar"
+        onClick={onClose}
+        sx={{
+          width: 44,
+          height: 44,
+          bgcolor: 'common.white',
+          color: DISENO.texto,
+          boxShadow: DISENO.sombra,
+          '&:hover': { bgcolor: 'common.white' },
+        }}
+      >
+        <Close />
+      </IconButton>
     </Stack>
   );
 };

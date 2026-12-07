@@ -1,11 +1,11 @@
 import { useCallback, useState } from 'react';
-import { latLngBounds } from 'leaflet';
 
 import { trpcVanilla } from '@api';
 
 import useStore from '../store';
 import { RutaTrazada } from '../utils/types';
 import { UBICACION_PRUEBA } from '../constants/map';
+
 
 const obtenerPosicionActual = () =>
   new Promise<{ lat: number; lng: number } | null>((resolve) => {
@@ -19,12 +19,11 @@ const obtenerPosicionActual = () =>
   });
 
 const useRuta = () => {
-  const { ruta, setRuta, campusId, map, showAlert } = useStore(
-    ({ ruta, setRuta, campusId, map, showAlert }) => ({
+  const { ruta, setRuta, campusId, showAlert } = useStore(
+    ({ ruta, setRuta, campusId, showAlert }) => ({
       ruta,
       setRuta,
       campusId,
-      map,
       showAlert,
     })
   );
@@ -46,19 +45,6 @@ const useRuta = () => {
 
         setRuta(resultado);
 
-        const bounds = latLngBounds(
-          resultado.geometry.coordinates.map(([lng, lat]) => [lat, lng])
-        );
-        // Un solo movimiento animado (pan + zoom), dejando espacio
-        // para la barra de búsqueda (arriba) y el panel inferior
-        map?.fitBounds(bounds, {
-          paddingTopLeft: [40, 170],
-          paddingBottomRight: [40, 170],
-          maxZoom: 20,
-          animate: true,
-          duration: 0.6,
-          easeLinearity: 0.5,
-        });
 
         if (resultado.properties.origenSimulado) {
           showAlert({
@@ -79,7 +65,7 @@ const useRuta = () => {
         setCargando(false);
       }
     },
-    [campusId, map, setRuta, showAlert]
+    [campusId, setRuta, showAlert]
   );
 
   const limpiarRuta = useCallback(() => setRuta(null), [setRuta]);

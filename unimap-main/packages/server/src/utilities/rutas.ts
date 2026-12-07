@@ -52,13 +52,12 @@ export function centroGeometria(geometria: TGeometria): Coordenada {
   return [(minLng + maxLng) / 2, (minLat + maxLat) / 2];
 }
 
-const claveNodo = ([lng, lat]: Coordenada) => `${lng.toFixed(7)},${lat.toFixed(7)}`;
+/** Clave de un vértice: ~10 cm de tolerancia para unir vértices de distintos caminos */
+const claveNodo = ([lng, lat]: Coordenada) => `${lng.toFixed(6)},${lat.toFixed(6)}`;
 
 type Arista = {
   hacia: string;
   peso: number;
-  /** Coordenadas del tramo ya orientadas desde el nodo origen */
-  coordenadas: Coordenada[];
 };
 
 export type Grafo = {
@@ -66,8 +65,13 @@ export type Grafo = {
   adyacencia: Map<string, Arista[]>;
 };
 
-type TramoRed = Pick<TRuta, 'geometria' | 'bidireccional' | 'distancia'>;
+type TramoRed = Pick<TRuta, 'geometria' | 'bidireccional'>;
 
+/**
+ * Construye el grafo de la red: cada segmento de cada camino es una arista.
+ * Así los caminos se conectan en cualquier vértice compartido (cruces), no
+ * solo en sus extremos, que es como QGIS suele dibujar las redes.
+ */
 export function construirGrafo(tramos: TramoRed[]): Grafo {
   const nodos = new Map<string, Coordenada>();
   const adyacencia = new Map<string, Arista[]>();
@@ -77,28 +81,22 @@ export function construirGrafo(tramos: TramoRed[]): Grafo {
     adyacencia.get(desde)!.push(arista);
   };
 
-  for (const { geometria, bidireccional, distancia } of tramos) {
+  for (const { geometria, bidireccional } of tramos) {
     const coords = geometria.coordinates as Coordenada[];
-    if (coords.length < 2) continue;
 
-    const inicio = coords[0];
-    const fin = coords[coords.length - 1];
-    const kInicio = claveNodo(inicio);
-    const kFin = claveNodo(fin);
-    if (kInicio === kFin) continue;
+    for (let i = 1; i < coords.length; i++) {
+      const a = coords[i - 1];
+      const b = coords[i];
+      const kA = claveNodo(a);
+      const kB = claveNodo(b);
+      if (kA === kB) continue;
 
-    nodos.set(kInicio, inicio);
-    nodos.set(kFin, fin);
+      if (!nodos.has(kA)) nodos.set(kA, a);
+      if (!nodos.has(kB)) nodos.set(kB, b);
 
-    const peso = distancia ?? longitudLinea(coords);
-
-    agregarArista(kInicio, { hacia: kFin, peso, coordenadas: coords });
-    if (bidireccional !== false) {
-      agregarArista(kFin, {
-        hacia: kInicio,
-        peso,
-        coordenadas: [...coords].reverse(),
-      });
+      const peso = distanciaHaversine(a, b);
+      agregarArista(kA, { hacia: kB, peso });
+      if (bidireccional !== false) agregarArista(kB, { hacia: kA, peso });
     }
   }
 
@@ -124,7 +122,7 @@ export function nodoMasCercano(grafo: Grafo, punto: Coordenada) {
  */
 export function caminoMasCorto(grafo: Grafo, origen: string, destino: string) {
   const distancias = new Map<string, number>([[origen, 0]]);
-  const previo = new Map<string, { nodo: string; arista: Arista }>();
+  const previo = new Map<string, string>();
   const visitados = new Set<string>();
   const pendientes = new Set<string>([origen]);
 
@@ -148,7 +146,7 @@ export function caminoMasCorto(grafo: Grafo, origen: string, destino: string) {
       const nueva = menor + arista.peso;
       if (nueva < (distancias.get(arista.hacia) ?? Infinity)) {
         distancias.set(arista.hacia, nueva);
-        previo.set(arista.hacia, { nodo: actual, arista });
+        previo.set(arista.hacia, actual);
         pendientes.add(arista.hacia);
       }
     }
@@ -156,24 +154,13 @@ export function caminoMasCorto(grafo: Grafo, origen: string, destino: string) {
 
   if (!distancias.has(destino)) return null;
 
-  const coordenadas: Coordenada[] = [];
-  const tramos: Arista[] = [];
-  let nodo = destino;
-  while (nodo !== origen) {
-    const paso = previo.get(nodo)!;
-    tramos.unshift(paso.arista);
-    nodo = paso.nodo;
-  }
+  const claves = [destino];
+  while (claves[0] !== origen) claves.unshift(previo.get(claves[0])!);
 
-  if (!tramos.length) {
-    coordenadas.push(grafo.nodos.get(origen)!);
-  }
-
-  for (const { coordenadas: c } of tramos) {
-    coordenadas.push(...(coordenadas.length ? c.slice(1) : c));
-  }
-
-  return { distancia: distancias.get(destino)!, coordenadas };
+  return {
+    distancia: distancias.get(destino)!,
+    coordenadas: claves.map((k) => grafo.nodos.get(k)!),
+  };
 }
 
 /**
@@ -182,7 +169,10 @@ export function caminoMasCorto(grafo: Grafo, origen: string, destino: string) {
  * algunas conexiones extra a los vecinos más cercanos. Cada tramo lleva
  * un punto intermedio desplazado para que no parezca una línea perfecta.
  */
-export function generarRedDePrueba(puntos: Coordenada[], vecinosExtra = 2): TLineString[] {
+export function generarRedDePrueba(
+  puntos: Coordenada[],
+  vecinosExtra = 2
+): { geometria: TLineString; extremos: [number, number] }[] {
   const n = puntos.length;
   if (n < 2) return [];
 
@@ -233,8 +223,88 @@ export function generarRedDePrueba(puntos: Coordenada[], vecinosExtra = 2): TLin
       (latA + latB) / 2 + (lngB - lngA) * desvio,
     ];
     return {
-      type: 'LineString' as const,
-      coordinates: [puntos[a], medio, puntos[b]],
+      geometria: {
+        type: 'LineString' as const,
+        coordinates: [puntos[a], medio, puntos[b]],
+      },
+      extremos: [a, b] as [number, number],
     };
   });
+}
+
+/* -------------------------------------------------------------------------- */
+/*                 Relación entre caminos y lugares (objetos)                  */
+/* -------------------------------------------------------------------------- */
+
+/** Anillos exteriores e interiores de un Polygon o MultiPolygon */
+function poligonosDe(geometria: TGeometria): Coordenada[][][] {
+  const coords = geometria.coordinates as unknown;
+  return geometria.type === 'Polygon'
+    ? [coords as Coordenada[][]]
+    : (coords as Coordenada[][][]);
+}
+
+function puntoEnAnillo([x, y]: Coordenada, anillo: Coordenada[]) {
+  let dentro = false;
+  for (let i = 0, j = anillo.length - 1; i < anillo.length; j = i++) {
+    const [xi, yi] = anillo[i];
+    const [xj, yj] = anillo[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) {
+      dentro = !dentro;
+    }
+  }
+  return dentro;
+}
+
+export function puntoEnGeometria(punto: Coordenada, geometria: TGeometria) {
+  return poligonosDe(geometria).some(
+    ([exterior, ...huecos]) =>
+      !!exterior && puntoEnAnillo(punto, exterior) && !huecos.some((h) => puntoEnAnillo(punto, h))
+  );
+}
+
+/** Distancia aproximada (m) de un punto al borde de un polígono */
+export function distanciaABorde(punto: Coordenada, geometria: TGeometria) {
+  const [lng0, lat0] = punto;
+  const escala = Math.cos((lat0 * Math.PI) / 180);
+  const aMetros = ([lng, lat]: Coordenada) => [
+    (lng - lng0) * escala * 111_320,
+    (lat - lat0) * 110_540,
+  ];
+
+  let minima = Infinity;
+  for (const poligono of poligonosDe(geometria)) {
+    for (const anillo of poligono) {
+      for (let i = 1; i < anillo.length; i++) {
+        const [ax, ay] = aMetros(anillo[i - 1]);
+        const [bx, by] = aMetros(anillo[i]);
+        const dx = bx - ax;
+        const dy = by - ay;
+        const largo = dx * dx + dy * dy;
+        const t = largo ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / largo)) : 0;
+        minima = Math.min(minima, Math.hypot(ax + t * dx, ay + t * dy));
+      }
+    }
+  }
+  return minima;
+}
+
+/** Distancia máxima (m) de un extremo del camino a un edificio para vincularlos */
+export const DISTANCIA_VINCULO_M = 8;
+
+/**
+ * Lugares que conecta un camino: aquellos que contienen alguno de sus
+ * vértices, o a cuyo borde llega uno de sus extremos (p. ej. una entrada).
+ */
+export function objetosConectados<T extends { _id: unknown; geometria: TGeometria }>(
+  coordenadas: Coordenada[],
+  objetos: T[]
+) {
+  const extremos = [coordenadas[0], coordenadas[coordenadas.length - 1]];
+  return objetos.filter(
+    ({ geometria }) =>
+      !!geometria?.coordinates?.length &&
+      (coordenadas.some((c) => puntoEnGeometria(c, geometria)) ||
+        extremos.some((c) => distanciaABorde(c, geometria) <= DISTANCIA_VINCULO_M))
+  );
 }

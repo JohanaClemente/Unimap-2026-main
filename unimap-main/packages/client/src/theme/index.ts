@@ -1,10 +1,32 @@
 import { createTheme, responsiveFontSizes } from '@mui/material';
 
+import { DISENO } from '../constants/diseno';
+
 let theme = createTheme({
+  palette: {
+    primary: {
+      main: DISENO.azulMarino,
+    },
+    text: {
+      primary: DISENO.texto,
+      secondary: DISENO.textoSecundario,
+    },
+  },
   typography: {
     fontFamily: '"Avenir",Helvetica,sans-serif',
+    button: {
+      textTransform: 'none',
+      fontWeight: 600,
+    },
   },
   components: {
+    MuiButton: {
+      styleOverrides: {
+        root: {
+          borderRadius: 999,
+        },
+      },
+    },
     MuiTextField: {
       defaultProps: {
         InputProps: {

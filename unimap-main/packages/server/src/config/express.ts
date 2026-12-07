@@ -41,7 +41,8 @@ const rateLimitConfig = rateLimit({
  * el servidor
  */
 export const configurarServidorExpress = (app: Express) => {
-  app.use(json());
+  // Los GeoJSON importados (objetos, caminos) pueden pesar varios MB
+  app.use(json({ limit: '15mb' }));
   app.use(helmetConfig);
   app.use(rateLimitConfig);
   app.use(corsConfig);

@@ -11,7 +11,7 @@ import {
   Toolbar,
 } from '@devexpress/dx-react-scheduler-material-ui';
 
-import { startOfWeek, add } from 'date-fns';
+import { startOfWeek, add, getDay } from 'date-fns';
 import LocalizedViewSwitcher from './components/view-switcher';
 
 export type Carga = {
@@ -27,31 +27,37 @@ type AgendaProps = {
   onClick?: (carga: Carga) => void;
 };
 
-const Agenda: FC<AgendaProps> = ({ carga, onClick }) => {
-  const diaInicio = startOfWeek(new Date());
+/**
+ * Días desde el lunes: la carga usa la convención de getDay (0 = domingo,
+ * 1 = lunes...) y la agenda muestra semanas de lunes a domingo.
+ */
+const diasDesdeLunes = (dia: number) => (Number(dia) + 6) % 7;
 
-  const eventos = useMemo(
-    () =>
-      carga!
-        .sort(({ dia: a }, { dia: b }) => a - b)
-        .map((carga) => {
-          const { horaInicio, horaFin, dia, lugar, clase } = carga;
-          return {
-            startDate: add(diaInicio, {
-              days: dia,
-              hours: Number(horaInicio.split(':')[0]),
-              minutes: Number(horaInicio.split(':')[1]),
-            }),
-            endDate: add(diaInicio, {
-              days: dia,
-              hours: Number(horaFin.split(':')[0]),
-              minutes: Number(horaFin.split(':')[1]),
-            }),
-            carga,
-            title: `${clase.nombre}, ${lugar.nombreCorto} - ${lugar.nombre}`,
-          };
-        }),
-    [carga, diaInicio]
+const Agenda: FC<AgendaProps> = ({ carga, onClick }) => {
+  const eventos = useMemo(() => {
+    // Lunes de la semana actual (misma semana que muestra el Scheduler)
+    const lunes = startOfWeek(new Date(), { weekStartsOn: 1 });
+
+    return [...(carga ?? [])]
+      .sort(({ dia: a }, { dia: b }) => diasDesdeLunes(a) - diasDesdeLunes(b))
+      .map((carga) => {
+        const { horaInicio, horaFin, dia, lugar, clase } = carga;
+        const [hInicio, mInicio] = horaInicio.split(':').map(Number);
+        const [hFin, mFin] = horaFin.split(':').map(Number);
+        const dias = diasDesdeLunes(dia);
+        return {
+          startDate: add(lunes, { days: dias, hours: hInicio, minutes: mInicio || 0 }),
+          endDate: add(lunes, { days: dias, hours: hFin, minutes: mFin || 0 }),
+          carga,
+          title: `${clase?.nombre ?? 'Clase'} · ${lugar?.nombreCorto || lugar?.nombre || ''}`,
+        };
+      });
+  }, [carga]);
+
+  // Si hoy no hay clases, se abre la vista semanal para que se vea la carga
+  const hayClasesHoy = useMemo(
+    () => (carga ?? []).some(({ dia }) => Number(dia) === getDay(new Date())),
+    [carga]
   );
 
   const handleAppointmentClick = useCallback(({ data }: {
@@ -65,7 +71,7 @@ const Agenda: FC<AgendaProps> = ({ carga, onClick }) => {
   return (
     <Paper>
       <Scheduler data={eventos} height={460} firstDayOfWeek={1} locale="es-ES">
-        <ViewState defaultCurrentViewName="Day" />
+        <ViewState defaultCurrentViewName={hayClasesHoy ? 'Day' : 'Week'} />
         <WeekView startDayHour={6} endDayHour={24} />
         <DayView startDayHour={6} endDayHour={24} />
         <Appointments

@@ -30,7 +30,9 @@ const Swipeable: FC<SwipeableProps> = ({ onObjetoSeleccionado }) => {
         />
       ),
       [SwipeableTypes.Clases]: <SwipeableClases />,
-      [SwipeableTypes.Usuario]: <SwipeableUsuario />,
+      [SwipeableTypes.Usuario]: (
+        <SwipeableUsuario onObjetoSeleccionado={onObjetoSeleccionado} />
+      ),
     }),
     [onObjetoSeleccionado, itemBusquedaSelecionado]
   );

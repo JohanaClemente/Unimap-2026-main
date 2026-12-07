@@ -1,8 +1,16 @@
-import { useState, FC, SyntheticEvent, useCallback, useRef } from 'react';
+import { useState, FC, SyntheticEvent, useCallback, useEffect, useRef } from 'react';
 
-import { Autocomplete, Stack, TextField, Typography } from '@mui/material';
+import {
+  Autocomplete,
+  InputAdornment,
+  Stack,
+  TextField,
+  Typography,
+} from '@mui/material';
+import { KeyboardArrowDown, Search } from '@mui/icons-material';
 import useStore from '../../../../store';
 import useBusqueda from '../../../../hooks/useBusqueda';
+import { DISENO } from '../../../../constants/diseno';
 
 export type ItemBusqueda = {
   _id: string;
@@ -13,14 +21,20 @@ export type ItemBusqueda = {
 
 type SearchFieldProps = {
   onChange?: (selected: ItemBusqueda) => void;
+  /** Texto a mostrar cuando hay un lugar seleccionado (p. ej. su nombre) */
+  valor?: string;
 };
 
-const SearchField: FC<SearchFieldProps> = ({ onChange }) => {
+const SearchField: FC<SearchFieldProps> = ({ onChange, valor = '' }) => {
   const campusId = useStore(({ campusId }) => campusId);
 
   const [isOpen, setIsOpen] = useState(false);
 
   const inputRef = useRef<HTMLInputElement>(null);
+  const [texto, setTexto] = useState(valor);
+
+  // Muestra el nombre del lugar seleccionado (o limpia al cerrarlo)
+  useEffect(() => setTexto(valor), [valor]);
 
   const {
     handleChange: handleBusquedaChange,
@@ -64,19 +78,39 @@ const SearchField: FC<SearchFieldProps> = ({ onChange }) => {
       blurOnSelect
       groupBy={(option) => option.agrupador}
       getOptionLabel={(option) => option.nombre}
-      onInputChange={(_, value, reason) =>
-        reason === 'input' && handleBusquedaChange(value)
-      }
+      inputValue={texto}
+      onInputChange={(_, value, reason) => {
+        if (reason === 'reset') return;
+        setTexto(value);
+        if (reason === 'input') handleBusquedaChange(value);
+      }}
       fullWidth
+      popupIcon={<KeyboardArrowDown />}
+      sx={{ flex: 1, minWidth: 0 }}
       renderInput={(params) => (
         <Stack width="100%">
           <TextField
             {...params}
             id="searchField"
-            placeholder="Busca aquí"
+            placeholder="Busca edificio, aula o servicio..."
             InputProps={{
               ...params.InputProps,
-              sx: { borderRadius: 4, backgroundColor: 'common.white' },
+              startAdornment: (
+                <InputAdornment position="start" sx={{ ml: 0.5 }}>
+                  <Search sx={{ color: DISENO.azulMarino }} />
+                </InputAdornment>
+              ),
+              sx: {
+                height: 52,
+                borderRadius: 999,
+                backgroundColor: 'common.white',
+                boxShadow: DISENO.sombra,
+                '& fieldset': { border: 'none' },
+                '& input::placeholder': {
+                  color: DISENO.textoSecundario,
+                  opacity: 1,
+                },
+              },
             }}
           />
         </Stack>

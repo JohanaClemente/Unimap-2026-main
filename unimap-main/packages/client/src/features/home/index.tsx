@@ -1,7 +1,9 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import { StyleFunction } from 'leaflet';
 
-import { Avatar, Box, Container, Stack } from '@mui/material';
+import { Box, IconButton, Stack } from '@mui/material';
+import { PersonOutline } from '@mui/icons-material';
+import { GeoJSON, Pane } from 'react-leaflet';
 
 import Categorias from './components/Categorias';
 import Mapa from '../../components/map/Mapa';
@@ -28,12 +30,30 @@ import {
 import { SwipeableTypes } from '../../constants/swipeable-types';
 import { ZOOM_CAMPUS } from '../../constants/map';
 import UserMarker from './components/UserMarker';
-import InfoRuta from './components/InfoRuta';
+import ControlesMapa from './components/ControlesMapa';
+import { DISENO, idDegradado, obtenerEstiloCategoria } from '../../constants/diseno';
+import DegradadosMapa from '../../components/map/DegradadosMapa';
 import RutaLayer from '../../components/map/RutaLayer';
+import { formatearNombre } from '../../components/map/MarkerObjeto';
 import CaminosLayer from '../../components/map/CaminosLayer';
 
 function Home() {
   const { user } = useSession();
+
+  const {
+    objetoSeleccionado,
+    vistaLugar,
+    setVistaLugar,
+    setInteriorSeleccionadoId,
+    setPisoSeleccionado,
+  } = useStore((s) => ({
+    objetoSeleccionado: s.objetoSeleccionado,
+    vistaLugar: s.vistaLugar,
+    setVistaLugar: s.setVistaLugar,
+    setInteriorSeleccionadoId: s.setInteriorSeleccionadoId,
+    setPisoSeleccionado: s.setPisoSeleccionado,
+  }));
+  const objetoSeleccionadoId = objetoSeleccionado?._id;
 
   const { setObjetoSeleccionado, setCampusId, setBusqueda, setUserModalOpen } =
     useStore(
@@ -68,11 +88,6 @@ function Home() {
     }
   );
 
-  const categoriasPorId = useMemo(
-    () => new Map(categorias?.map((c) => [c._id, c])),
-    [categorias]
-  );
-
   const {
     categoria,
     objetos,
@@ -89,7 +104,7 @@ function Home() {
     abrirSwipeable,
   } = useSwipableController();
 
-  const { centrarMapaAObjeto, cambiarZoom } = useMapController();
+  const { enfocarLugar, cambiarZoom } = useMapController();
 
   const { trazarRuta, limpiarRuta } = useRuta();
 
@@ -100,52 +115,77 @@ function Home() {
 
   const cerrarObjeto = useCallback(() => {
     setObjetoSeleccionado(null);
+    setInteriorSeleccionadoId(null);
+    setPisoSeleccionado(1);
     cerrarSwipeable();
     limpiarRuta();
     cambiarZoom(ZOOM_CAMPUS);
-  }, [setObjetoSeleccionado, cerrarSwipeable, limpiarRuta, cambiarZoom]);
+  }, [
+    setObjetoSeleccionado,
+    setInteriorSeleccionadoId,
+    setPisoSeleccionado,
+    cerrarSwipeable,
+    limpiarRuta,
+    cambiarZoom,
+  ]);
 
   const featureCampus = useMemo(
     () =>
       campus
         ? crearFeaturesDesdeGeometria([campus!.geometria!], {
             onClick: cerrarObjeto,
-            style: {},
+            style: {
+              color: DISENO.campusBorde,
+              weight: 2,
+              fillColor: 'url(#grad-campus)',
+              fillOpacity: 1,
+              lineJoin: 'round',
+            },
             _id: campus._id,
           })
         : null,
     [campus, cerrarObjeto]
   );
 
+  const geojsonCampus = useMemo(
+    () => (featureCampus ? crearGeoJson(featureCampus) : null),
+    [featureCampus]
+  );
+
   const geojson = useMemo(() => {
-    if (!featureCampus) return null;
-    if (!objetos) return crearGeoJson(featureCampus);
-
-    const features = [
-      ...featureCampus,
-      ...crearFeaturesDesdeObjetos(objetos as Objeto[]),
-    ];
-
-    return crearGeoJson(features);
-  }, [featureCampus, objetos]);
+    if (!objetos?.length) return null;
+    // Solo los lugares raíz: los espacios interiores se muestran en el croquis
+    const raiz = (objetos as Objeto[]).filter(({ pertenece }) => !pertenece);
+    return crearGeoJson(crearFeaturesDesdeObjetos(raiz));
+  }, [objetos]);
 
   const handleObjetoClick = useCallback(
     (objeto: Objeto, geometria: Geometria) => {
-      setObjetoSeleccionado({ ...objeto, geometria });
+      // Si es un espacio interior (aula, oficina...), se abre su edificio con
+      // el espacio seleccionado en el croquis y en su piso.
+      const edificio = objeto.pertenece ? objetosPorId.get(objeto.pertenece) : undefined;
+      const lugar = edificio ?? { ...objeto, geometria };
+
+      setObjetoSeleccionado(lugar);
+      setInteriorSeleccionadoId(edificio ? objeto._id : null);
+      setPisoSeleccionado(edificio ? objeto.pertenecePiso ?? 1 : 1);
+      // La hoja abre compacta; el croquis se ve al expandirla
+      setVistaLugar('ruta');
       abrirSwipeableObjeto();
       setBusqueda('');
-      // Señala la ruta desde la ubicación actual hasta el lugar seleccionado.
-      // El mapa se mueve una sola vez para encuadrar la ruta; si no se pudo
-      // trazar, se centra en el lugar.
-      trazarRuta(objeto._id).then((trazada) => {
-        if (!trazada) centrarMapaAObjeto(objeto);
-      });
+      // Solo se desplaza el mapa (sin zoom); la ruta se calcula en segundo plano
+      enfocarLugar(lugar);
+      trazarRuta(lugar._id);
     },
     [
+      objetosPorId,
       setObjetoSeleccionado,
+      setInteriorSeleccionadoId,
+      setPisoSeleccionado,
+      setVistaLugar,
       abrirSwipeableObjeto,
-      centrarMapaAObjeto,
       setBusqueda,
+      enfocarLugar,
       trazarRuta,
     ]
   );
@@ -167,57 +207,68 @@ function Home() {
         color: 'transparent',
         fillColor: 'transparent',
         fillOpacity: 0,
+        interactive: false,
       };
     }
 
     if (style) return style;
 
-    const { color, colorSecundario } = categoriasPorId.get(categoria._id)!;
+    const estilo = obtenerEstiloCategoria(categoria?._id);
+    const seleccionado = _id === objetoSeleccionadoId;
+    // Los edificios "base" seleccionados se aclaran; los de color conservan su color
+    const degradado =
+      seleccionado && !estilo.punto ? 'grad-seleccionado' : idDegradado(categoria?._id);
 
     return {
-      color: colorSecundario,
-      fillColor: color,
-      fillOpacity: 0.6,
+      color: seleccionado ? DISENO.azulMarino : estilo.borde,
+      weight: seleccionado ? 2.5 : 1.2,
+      fillColor: `url(#${degradado})`,
+      fillOpacity: 1,
+      lineJoin: 'round',
     };
   };
 
-  const onEachFeature = useCallback(
-    (feature: any, layer: any) => {
-      const { onClick, _id } = feature.properties as Objeto;
+  /** Costado de los bloques (efecto 2.5D): misma forma, desplazada hacia abajo */
+  const estiloLado: StyleFunction = (feature) => {
+    const { _id, categoria } = (feature?.properties ?? {}) as Objeto;
+    if (!objetosEnCapaPorId.has(_id)) {
+      return { stroke: false, fillOpacity: 0 };
+    }
+    const { lado } = obtenerEstiloCategoria(categoria?._id);
+    return {
+      color: lado,
+      weight: 1.2,
+      fillColor: lado,
+      fillOpacity: 1,
+      lineJoin: 'round',
+    };
+  };
 
-      if (onClick) {
-        layer.on('click', () => {
-          onClick();
-        });
-        return;
-      }
+  // Los eventos del GeoJSON se asignan una sola vez al montarse la capa, así que
+  // se leen los valores actuales desde una ref en el momento del clic.
+  const clickRef = useRef({ objetosEnCapaPorId, handleObjetoClick, cerrarObjeto });
+  clickRef.current = { objetosEnCapaPorId, handleObjetoClick, cerrarObjeto };
 
-      if (!objetosEnCapaPorId.has(_id)) return;
+  const onEachFeature = useCallback((feature: any, layer: any) => {
+    const { onClick, _id } = feature.properties as Objeto;
 
-      layer.on('click', () => {
-        handleObjetoClick(feature.properties as Objeto, feature.geometry);
-      });
-    },
-    [handleObjetoClick, objetosEnCapaPorId]
-  );
+    layer.on('click', () => {
+      if (onClick) return onClick();
+      const actual = clickRef.current;
+      if (!actual.objetosEnCapaPorId.has(_id)) return;
+      actual.handleObjetoClick(feature.properties as Objeto, feature.geometry);
+    });
+  }, []);
 
   const handleSeleccionBusqueda = useCallback(
     (item: ItemBusqueda | null) => {
+      seleccionarItemBusqueda(item);
       if (item?.tipo === 'objeto') {
         const objeto = objetosPorId.get(item._id);
-        if (objeto) {
-          setObjetoSeleccionado(objeto);
-          centrarMapaAObjeto(objeto);
-        }
+        if (objeto) handleObjetoClick(objeto, objeto.geometria);
       }
-      seleccionarItemBusqueda(item);
     },
-    [
-      centrarMapaAObjeto,
-      objetosPorId,
-      seleccionarItemBusqueda,
-      setObjetoSeleccionado,
-    ]
+    [handleObjetoClick, objetosPorId, seleccionarItemBusqueda]
   );
 
   const handleObjetoSeleccionadoSwipeable = useCallback(
@@ -237,6 +288,7 @@ function Home() {
 
   return (
     <>
+      <DegradadosMapa />
       <UserModal />
       <Swipeable onObjetoSeleccionado={handleObjetoSeleccionadoSwipeable} />
       <Box sx={{ width: '100vw', height: '100svh', position: 'relative' }}>
@@ -255,32 +307,80 @@ function Home() {
               zIndex: 0,
             }}
           >
+            {/* El campus va en su propio pane, debajo de los caminos (390) y los
+                edificios (400), con relleno opaco para tapar el mapa base */}
+            {geojsonCampus && (
+              <Pane name="campus" style={{ zIndex: 380 }}>
+                <GeoJSON
+                  data={geojsonCampus as any}
+                  style={(f) => f?.properties.style}
+                  eventHandlers={{ click: () => clickRef.current.cerrarObjeto() }}
+                />
+              </Pane>
+            )}
             <UserMarker />
             <CaminosLayer />
+            {geojson && (
+              <Pane name="edificios-lado" className="pane-edificios-lado" style={{ zIndex: 395 }}>
+                <GeoJSON
+                  key={`lado-${objetos.length}`}
+                  data={geojson as any}
+                  style={estiloLado}
+                  interactive={false}
+                />
+              </Pane>
+            )}
             <RutaLayer />
           </Mapa>
         )}
-        <Container>
-          <Stack py={2} gap={3}>
-            <Stack direction="row" width="100%" gap={2} alignItems="center" justifyContent="space-between"> 
-              <SearchField
-                onChange={handleSeleccionBusqueda}
-              />
-              <Avatar
-                id="avatar"
-                sx={{ cursor: 'pointer' }}
-                onClick={handleAvatarClick}
-              />
-            </Stack>
-            <Categorias
-              categorias={categorias as Categoria[]}
-              value={categoria}
-              onChange={handleCategoriaClick}
+        {/* Barra superior: búsqueda, usuario y categorías */}
+        <Stack
+          gap={1.5}
+          pt={2}
+          sx={{
+            position: 'absolute',
+            inset: '0 0 auto 0',
+            zIndex: 1,
+            pointerEvents: 'none',
+            '& > *': { pointerEvents: 'auto' },
+          }}
+        >
+          <Stack direction="row" gap={1.5} alignItems="center" px={2}>
+            <SearchField
+              onChange={handleSeleccionBusqueda}
+              valor={objetoSeleccionado ? formatearNombre(objetoSeleccionado.nombre) : ''}
             />
-            <ControlesObjeto onClose={cerrarObjeto} />
-            <InfoRuta />
+            <IconButton
+              id="avatar"
+              onClick={handleAvatarClick}
+              aria-label="Usuario"
+              sx={{
+                flexShrink: 0,
+                width: 52,
+                height: 52,
+                bgcolor: 'common.white',
+                boxShadow: DISENO.sombra,
+                color: DISENO.texto,
+                '&:hover': { bgcolor: 'common.white' },
+              }}
+            >
+              <PersonOutline />
+            </IconButton>
           </Stack>
-        </Container>
+          <Categorias
+            categorias={categorias as Categoria[]}
+            value={categoria}
+            onChange={handleCategoriaClick}
+          />
+          <Box px={2} sx={{ pointerEvents: 'none', '& > *': { pointerEvents: 'auto' } }}>
+            <ControlesObjeto onClose={cerrarObjeto} />
+          </Box>
+        </Stack>
+
+        {/* Con la hoja de detalle abierta los controles quedarían tapados */}
+        {(!objetoSeleccionadoId || vistaLugar === 'ruta') && (
+          <ControlesMapa elevado={!!objetoSeleccionadoId} />
+        )}
       </Box>
     </>
   );

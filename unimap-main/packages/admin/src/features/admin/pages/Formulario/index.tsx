@@ -5,15 +5,25 @@ import { useForm } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
 import { zodResolver } from "@hookform/resolvers/zod";
 
-import { Box, Button, Stack, Typography } from "@mui/material";
-import { AttachFile } from "@mui/icons-material";
+import {
+  Box,
+  Button,
+  Chip,
+  List,
+  ListItemButton,
+  ListItemIcon,
+  ListItemText,
+  Stack,
+  Typography,
+} from "@mui/material";
+import { AttachFile, Route } from "@mui/icons-material";
 
 import ImageList from "../../../../components/ui/ImageList";
 import FormField from "../../../../components/forms/FormField";
 import FormSelect from "../../../../components/forms/FormSelect";
 import FormFile from "../../../../components/forms/FormFile";
 import Formulario from "../../../../containers/Formulario";
-import Map from "../../../../components/ui/Map";
+import Map, { CaminosGeoJSON } from "../../../../components/ui/Map";
 import ModalFotografia from "../../components/ModalFotografia";
 
 import useCategoria from "../../../../hooks/useCategoria";
@@ -136,6 +146,13 @@ const FormularioObjetos: FC = () => {
       enabled: !!id,
     },
   );
+
+  // Caminos que conectan con este objeto (o con su edificio, si es un aula)
+  const { data: caminos } = trpc.rutas.obtenerPorObjeto.useQuery(
+    { id: id! },
+    { enabled: !!id },
+  );
+  const [caminoResaltado, setCaminoResaltado] = useState<string | null>(null);
 
   const opcionesPertenece = useMemo(
     () =>
@@ -329,8 +346,70 @@ const FormularioObjetos: FC = () => {
             style={{ height: 320 }}
             geojson={geojson!}
             geojsonKey={geojsonKey}
+            caminos={caminos as CaminosGeoJSON | undefined}
+            caminoResaltado={caminoResaltado}
           />
         </Stack>
+        {id && (
+          <Stack gap={1} gridColumn="span 2">
+            <Stack direction="row" alignItems="center" gap={1}>
+              <Typography variant="subtitle1" fontWeight={600}>
+                Caminos conectados
+              </Typography>
+              <Chip size="small" label={caminos?.features.length ?? 0} />
+            </Stack>
+            {!caminos?.features.length ? (
+              <Typography variant="body2" color="text.secondary">
+                {objeto?.pertenece
+                  ? "El edificio al que pertenece este objeto no tiene caminos conectados."
+                  : "Este objeto no tiene caminos conectados. Impórtalos desde Importar datos → Caminos."}
+              </Typography>
+            ) : (
+              <List dense disablePadding sx={{ border: 1, borderColor: "divider", borderRadius: 1 }}>
+                {caminos.features.map(({ properties }) => {
+                  const otros = properties.objetos.filter(
+                    ({ _id }) => _id !== (objeto?.pertenece ?? id),
+                  );
+                  return (
+                    <ListItemButton
+                      key={properties._id}
+                      selected={caminoResaltado === properties._id}
+                      onMouseEnter={() => setCaminoResaltado(properties._id)}
+                      onMouseLeave={() => setCaminoResaltado(null)}
+                      onClick={() =>
+                        setCaminoResaltado((actual) =>
+                          actual === properties._id ? null : properties._id,
+                        )
+                      }
+                    >
+                      <ListItemIcon sx={{ minWidth: 36 }}>
+                        <Route sx={{ color: "#E65100" }} />
+                      </ListItemIcon>
+                      <ListItemText
+                        primary={
+                          properties.nombre ||
+                          (properties.qgisId ? `Camino ${properties.qgisId}` : "Camino sin nombre")
+                        }
+                        secondary={
+                          otros.length
+                            ? `Conecta con: ${otros.map(({ nombre }) => nombre.replace(/_/g, " ")).join(", ")}`
+                            : "No conecta con otros objetos"
+                        }
+                      />
+                      <Stack direction="row" gap={0.5} alignItems="center">
+                        {properties.prueba && <Chip size="small" color="warning" variant="outlined" label="Prueba" />}
+                        {properties.accesible === false && (
+                          <Chip size="small" variant="outlined" label="No accesible" />
+                        )}
+                        <Chip size="small" label={`${properties.distancia} m`} />
+                      </Stack>
+                    </ListItemButton>
+                  );
+                })}
+              </List>
+            )}
+          </Stack>
+        )}
         <Typography variant="h6" color="warning.main" gridColumn="span 2">
           Media
         </Typography>

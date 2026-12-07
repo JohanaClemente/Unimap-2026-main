@@ -8,6 +8,7 @@ import { paginadoValidator } from '../../utilities/validators';
 import { paginar } from '../../utilities/paginar';
 import { TRPCError } from '@trpc/server';
 import { QGIS_ID_REPETIDO } from '../../constants/mensajes';
+import { construirUrlArchivo } from '../../utilities/functions';
 
 export const obtenerPaginado = privateProc
   .input(
@@ -15,7 +16,7 @@ export const obtenerPaginado = privateProc
       categoria: z.string(),
     })
   )
-  .query(async ({ input }) => {
+  .query(async ({ input, ctx }) => {
     const { limite, pagina, q, categoria } = input;
 
     const paginado = await paginar(Objeto, {
@@ -30,7 +31,7 @@ export const obtenerPaginado = privateProc
 
     paginado.registros.forEach((objeto) => {
       objeto.urlImagenes = objeto.imagenes.map(
-        (imagen) => `${process.env.URL}/${imagen}`
+        (imagen) => construirUrlArchivo(ctx.req, imagen)
       )
     });
 
@@ -44,7 +45,7 @@ export const obtenerTodos = publicProc
       campus: z.string().optional(),
     })
   )
-  .query(async ({ input }) => {
+  .query(async ({ input, ctx }) => {
     const { categoria, campus } = input;
 
     const objetos = await Objeto.find({
@@ -61,7 +62,7 @@ export const obtenerTodos = publicProc
 
     objetos.forEach((objeto) => {
       objeto.urlImagenes = objeto.imagenes.map(
-        (imagen) => `${process.env.URL}/${imagen}`
+        (imagen) => construirUrlArchivo(ctx.req, imagen)
       );
     });
 
@@ -70,7 +71,7 @@ export const obtenerTodos = publicProc
 
 export const obtenerPorId = privateProc
   .input(z.object({ id: z.string() }))
-  .query(async ({ input }) => {
+  .query(async ({ input, ctx }) => {
     const { id } = input;
     const objeto = await Objeto.findById(id).lean();
 
@@ -82,7 +83,7 @@ export const obtenerPorId = privateProc
     }
 
     objeto.urlImagenes = objeto.imagenes.map(
-      (imagen) => `${process.env.URL}/${imagen}`
+      (imagen) => construirUrlArchivo(ctx.req, imagen)
     );
     return objeto;
   });
