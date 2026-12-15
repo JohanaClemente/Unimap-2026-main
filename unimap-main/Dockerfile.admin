@@ -4,7 +4,7 @@ WORKDIR /app
 
 COPY packages/admin/package.json packages/admin/pnpm-lock.yaml ./admin/
 
-RUN npm i -g pnpm
+RUN npm i -g pnpm@9
 
 RUN cd admin/ && pnpm i
 
